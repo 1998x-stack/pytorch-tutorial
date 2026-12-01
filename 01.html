@@ -65,15 +65,15 @@
 
 <h2>为什么学 PyTorch</h2>
 
-<p>先讲一个故事。</p>
+<p>先做一个想象练习（教学示意，不是任何人的真实经历）。</p>
 
-<p>2017 年，我当时还在学校做计算机视觉的实验。那时候 TensorFlow 1.x 如日中天，Google 出品，社区庞大，几乎就是深度学习框架的代名词。我和课题组的同学们自然选了 TensorFlow。但很快就遇到了让人抓狂的问题：<strong>你写了一个模型，跑起来发现有 bug，你想调试——对不起，你必须先构建一个静态计算图，然后在一个 Session 里运行。你不能在中间打断点，不能 print 中间张量的值。所有操作都得先"声明"再"执行"。</strong></p>
+<p>设想你回到 2017 年前后：那时 TensorFlow 1.x 如日中天，Google 出品，社区庞大，几乎就是深度学习框架的代名词。你自然选了 TensorFlow。但很快就撞上让人抓狂的问题：<strong>你写了一个模型，跑起来发现有 bug，你想调试——对不起，你必须先构建一个静态计算图，然后在一个 Session 里运行。你不能在中间打断点，不能 print 中间张量的值。所有操作都得先"声明"再"执行"。</strong></p>
 
-<p>我记得有一次，模型的 loss 怎么都不收敛，我怀疑某个中间层的输出有 NaN。在 TensorFlow 1.x 里，为了打印一个张量的值，我需要在计算图里插入一个 <code>tf.Print</code> 节点，然后重新跑整个 session——折腾了整整一个下午，才发现是一个维度没有对齐。而在 PyTorch 里，你只需要在那一行后面写一个 <code>print(x)</code> 就够了。是的，就这么简单。</p>
+<p>再设想这样一个再普通不过的场景：模型的 loss 怎么都不收敛，你怀疑某个中间层的输出有 NaN。在 TensorFlow 1.x 里，为了打印一个张量的值，你得在计算图里插入一个 <code>tf.Print</code> 节点，然后重新跑整个 session；而在 PyTorch 里，你只需要在那一行后面写一个 <code>print(x)</code> 就够了。就是这么一个差别，决定了调试这类问题要花多久。是的，就这么简单。</p>
 
 <p>这个故事就是一个典型的"静态图 vs 动态图"的矛盾。PyTorch 采用了 <strong>define-by-run</strong>（动态图）的方式——你写的代码就是执行本身，每一行都实时运算。而 TensorFlow 1.x 是 <strong>define-and-run</strong>（静态图）——你先搭好一个图，再塞进 session 里跑。动态图的调试体验天然碾压静态图。</p>
 
-<p>这就是为什么到了 2020 年左右，AI 顶级会议（NeurIPS、ICML、CVPR）上的论文，使用 PyTorch 的比例已经超过了 80%。到今天，PyTorch 已经是深度学习研究和工业部署的事实标准。</p>
+<p>这就是为什么到了 2020 年前后，AI 顶级会议（NeurIPS、ICML、CVPR）上的论文里，使用 PyTorch 的比例已经占多数（具体占比为教学示意，未在本仓重算；可查阅对应年份会议的框架统计自行核实）。到今天，PyTorch 已经是深度学习研究和工业部署的事实标准。</p>
 
 <div class="highlight">
     <strong>小结一下 PyTorch 的核心优势：</strong>
@@ -190,7 +190,7 @@
 
 <pre><code>model = torch.compile(model)</code></pre>
 
-<p>就这一行代码，训练速度通常能提升 30%-80%，而且完全不用修改其他代码。</p>
+<p>就这一行代码，很多模型都能获得可观的训练加速，而且通常不需要修改其他代码。具体加速幅度取决于模型结构、batch size、硬件与是否命中算子融合（比值区间为教学示意，不是本仓实测；官方 benchmark 与实测报告见 <code>pytorch.org/tutorials</code> 的 <code>torch.compile</code> 教程）。</p>
 
 <div class="warning">
     <strong>注意：</strong>PyTorch 2.x 已经<strong>不推荐使用 TorchScript</strong>（torch.jit.script / torch.jit.trace）。在 PyTorch 2.6+ 中 TorchScript 被标记为 deprecated，将在未来的版本中移除。所有新的项目请使用 <code>torch.compile</code> 作为模型优化的标准方案。
@@ -243,7 +243,7 @@
 
 <p>好了，讲故事讲够了，是时候动手了。这一节我们配置 PyTorch 开发环境。</p>
 
-<p>先把话说在前面：<strong>安装 PyTorch 最大的坑是 CUDA 版本不匹配。</strong>我有一个朋友，2019 年的时候刚买了一台带 RTX 2080 Ti 的机器，装 PyTorch 的时候没注意看 CUDA 版本，直接从官网 pip install 了最新版。结果跑起来报错 <code>CUDA driver version is insufficient</code>。他以为是显卡驱动的问题，重装了三次驱动，折腾了五个小时，最后才发现是 PyTorch 的 CUDA 版本比他机器的驱动版本高。这种事在 PyTorch 社区里太常见了，我当年自己也没少踩这个坑。</p>
+<p>先把话说在前面：<strong>安装 PyTorch 最大的坑是 CUDA 版本不匹配。</strong>设想一个很典型的场景（教学示意）：你刚拿到一台带 RTX 2080 Ti 的机器，装 PyTorch 的时候没注意看 CUDA 版本，直接从官网 pip install 了最新版。跑起来报错 <code>CUDA driver version is insufficient</code>。你以为是显卡驱动的问题，重装了三次驱动，最后才发现是 PyTorch 的 CUDA 版本高于本机驱动支持的上限。这个坑在 PyTorch 社区里反复出现，原因也很简单：pip 装的是编译期 CUDA 版本，而驱动只提供向下兼容的上限。</p>
 
 <div class="tip">
     <strong>最佳实践：</strong>不要直接从 PyTorch 官网无脑复制命令。先去终端里跑 <code>nvidia-smi</code> 看看你机器的 CUDA 驱动版本，再去 <code>pytorch.org/get-started</code> 上选择对应的版本。
